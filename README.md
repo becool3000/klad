@@ -1,12 +1,21 @@
-# klad
+# Klad Elegant
 
-![The hero of klad.studio: a terminal beside the klad editor. An agent paints a sprout creature stroke by stroke through the klad command line; in the editor its leaves are recoloured, its mouth bent into a smile, a smudge moved and its blush blended; then the agent puts its parts in groups, keys them, and the creature walks while the editor's timeline plays](docs/images/creature-hero.gif)
+Klad Elegant is an experimental branch of Klad, a native painting and animation app. The goal is to open a canvas and paint immediately, with the full menus available when you need more. Agents use Klad's CLI or MCP in their own app or terminal and can work with you on a saved drawing.
 
-**Give your agent real brushes.** klad is a 2D painting and animation app you share with a coding agent. You paint in the editor with a pen. The agent paints through the `klad` command line, with the same brushes, on the same drawing, and each of you sees the other's strokes instantly.
+**Branch status.** The current build uses Klad's release-candidate welcome and First Steps. The accepted design starts on an untitled 1024 × 1024 canvas with a round brush, three primary colours, and a size control. The first Save names the drawing. See [the design](DESIGN.md) and [the active tasks](TASKS.md).
 
-*Don't want to build it? Sign up for the pre-built app release at [klad.studio](https://klad.studio).*
+| Document | Use it for |
+| --- | --- |
+| [DESIGN.md](DESIGN.md) | The intended Elegant experience. |
+| [DECISIONS.md](DECISIONS.md) | Settled choices and their rationale. |
+| [TASKS.md](TASKS.md) and [ROADMAP.md](ROADMAP.md) | Current work, verification, and possible next milestones. |
+| [CONVENTIONS.md](CONVENTIONS.md) and [TESTING.md](TESTING.md) | Code organization, checks, and hands-on tests. |
+| [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on this branch. |
+| [CHANGELOG.md](CHANGELOG.md) | Changes that have landed. |
 
-**There is no image model in klad.** Your agent (Claude Code, Codex, Claude Desktop, anything that can run commands or speak MCP) decides what to paint; klad gives it brushes, layers and a timeline. Whatever either of you puts down stays what it was: a stroke with its path, pressure, brush and colour, a shape with its points, a fill with its region. So there's no rerolling and hoping for the best: if one leaf looks off, you fix that leaf.
+## What Klad does
+
+Klad keeps each stroke's path, pressure, brush, and colour editable. The editor and command line share the same drawing, so either a person or an agent can paint a mark and the person can reshape it later.
 
 | | |
 |---|---|
@@ -107,7 +116,7 @@ The steps in the editor are in [Drawing pixel art](docs/guide/pixel-art.md).
 
 ## Try it
 
-There are no installers yet, so you build klad yourself. It takes about ten minutes the first time.
+Build from this checkout to try the experimental branch. See [Build and validation](TESTING.md) for using a separate build directory while another Klad session is open.
 
 ### From source
 
@@ -115,12 +124,12 @@ There are no installers yet, so you build klad yourself. It takes about ten minu
 2. Build it and open the editor:
 
    ```sh
-   git clone https://github.com/klad-app/klad && cd klad
+   git switch codex/klad-elegant
    just compile
    target/release/klad open      # on Linux: target/linux/release/klad open, on Windows: target/windows/release/klad.exe open
    ```
 
-   The editor opens on its start window: make a drawing and start painting, open a sample, or take first steps (**Help > First steps**).
+   The baseline opens on the welcome or start window. Open a drawing, try a sample, or choose **Help > First steps**.
 3. Put `klad` on your path, for you and for your agent: `target/release/klad install` (on Linux `target/linux/release/klad install`, on Windows `target/windows/release/klad.exe install`; on a Mac it may ask for your password).
 
 What you build is for your own use, or your company's if it had less than 500,000 euros in revenue last year (see [Licence](#licence)).
@@ -136,15 +145,15 @@ What you build is for your own use, or your company's if it had less than 500,00
 
 ### What comes with it
 
-- **Samples.** Eight drawings to look at and draw on, from a lantern to a walking creature and a pixel art tileset. The start window shows them; `klad samples` lists them and copies one out. `just samples` builds every drawing in `samples/` from its generator; the eight in `samples/shipped.json` go into every build.
+- **Samples.** The baseline start window shows sample drawings. Use `klad samples` to list the bundled samples or copy one out. `just samples` builds drawings from their generators.
 - **Guides.** `docs/guide/` shows how to paint, select, fill, draw pixel art, animate, rig and export in the editor, one recipe at a time, starting with [Getting started](docs/guide/getting-started.md).
 - **A Mac app.** On a Mac, `just app` makes `klad.app` (Apple silicon and Intel in one, macOS 14 or later) and a disk image in `dist/`. With a Developer ID Application certificate in the keychain it also signs both, has Apple notarise them and staples the tickets, and writes `klad-<version>-macos.zip` of the signed app; it finds the notary's login under the keychain profile `klad-notary` (`xcrun notarytool store-credentials klad-notary`, or set `NOTARY_PROFILE`). Without the certificate, or with `KLAD_SIGN=0`, the app is signed ad hoc and other Macs warn before opening it. `just dist` packs this machine's build as an archive. Each machine builds for itself: a Mac builds the Mac version, Linux the Linux one.
 
 ## What's rough
 
-- **You build it yourself.** Signed builds for macOS, Windows and Linux are planned, under the same licence as the source; [leave your email on klad.studio](https://klad.studio/pricing) to hear when they are ready.
+- **Elegant is a branch experiment.** Build it from this checkout to try it. [Klad's project site](https://klad.studio) covers the upstream app.
 - **The editor is made on a Mac.** On Linux it starts and you draw with the mouse: tablets give no pressure there yet. On Windows it builds, its tests pass and the pen works through Windows Ink, but it is drawn with far less than on a Mac, so tell us what you see.
-- **Some illustration basics are missing:** snapping, a grid for shapes, and SVG import and export.
+- **Physical tablet testing.** See [TESTING.md](TESTING.md) for the Windows input and display scaling checks.
 - **Bones are a preview:** their commands may still change.
 - **The file format still moves.** Drawings keep opening as klad changes: a new format version comes with a migration.
 

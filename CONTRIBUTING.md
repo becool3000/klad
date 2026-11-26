@@ -1,8 +1,11 @@
-# Contributing
+# Contributing to Klad Elegant
 
 Thank you for looking. klad is young and changes fast; issues with a drawing that shows the problem are the most useful thing you can send.
 
 ## Before you start
+
+- Read [DESIGN.md](DESIGN.md) and [TASKS.md](TASKS.md). Keep changes small and reviewable, and record settled choices in [DECISIONS.md](DECISIONS.md).
+- For a Windows pen issue, include the tablet model and display scaling. For a rendering issue, include GPU and driver details. Review drawings and diagnostic output before sharing them.
 
 - Bugs: open an issue with what you did, what you saw (run the command again with `KLAD_BACKTRACE=1` for the details of an error), `klad --version`, your OS, and if you can the `.klad` folder (zipped) or the commands that make it.
 - Larger changes: open an issue first, so we can agree on the shape before you build it.
@@ -17,9 +20,11 @@ Thank you for looking. klad is young and changes fast; issues with a drawing tha
 - `just build` counts the patch version up and builds `klad` and `klad-editor` for this machine (`just build minor`, `just build major`; `just compile`, or `just` on its own, builds without counting up), `just test`, `just lint`. They build into `target/` on macOS and `target/linux` on Linux, so one checkout can be built from both. `just audit` needs [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny) and [`cargo-about`](https://github.com/EmbarkStudios/cargo-about) (`cargo install cargo-deny --locked` and `cargo install cargo-about --locked --features cli`).
 - The editor is `klad open`, or `klad-editor` on its own (the app on a Mac, the program to start on Windows). `cargo build --no-default-features -p klad-cli` builds `klad` without the editor, for servers. Its panels are tested headless with `egui_kittest`; `cargo test -p klad-app -- --ignored editor_picture` (the editor with a sample drawing on its canvas), `start_pictures` and `just ui-pictures` write pictures of the UI to `scratch/ui/`.
 
-## The rules the code follows
+## Working on the experiment
 
-These come from `CLAUDE.md`, which is also the guide for coding agents working on the repository.
+Use [CONVENTIONS.md](CONVENTIONS.md) for implementation and [TESTING.md](TESTING.md) for verification. Record checks run and any hands-on checks still open in [TASKS.md](TASKS.md). Record notable changes in [CHANGELOG.md](CHANGELOG.md) when they land. Keep later possibilities in [ROADMAP.md](ROADMAP.md).
+
+See [CLAUDE.md](CLAUDE.md) for Klad's existing engineering rules and test harnesses.
 
 - No comments in code except `// TODO:`. Names and small functions carry the meaning.
 - Iterator chains where they read better than loops; plain loops in hot pixel code where they are clearer or faster.
@@ -31,7 +36,7 @@ These come from `CLAUDE.md`, which is also the guide for coding agents working o
 - No em-dashes in docs or messages; every doc in `docs/` starts with a `_Last updated:_` line.
 - Guides in `docs/guide/` are short how-to pages: one task per section, titled as the goal, done the shortest way in numbered steps, under about 300 words a page, with no catalogues of options.
 
-## Sending a change
+## Sending a change upstream
 
 1. Fork, branch from `main`, keep the change to one thing.
 2. `just lint`, `just test` and `just audit` pass.
