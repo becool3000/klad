@@ -1036,6 +1036,14 @@ pub(crate) struct Editor {
 
 impl Editor {
     pub(crate) fn open(ctx: egui::Context, path: &Path) -> Result<Self> {
+        Self::open_with_watch(ctx, path, true)
+    }
+
+    pub(crate) fn open_draft(ctx: egui::Context, path: &Path) -> Result<Self> {
+        Self::open_with_watch(ctx, path, false)
+    }
+
+    fn open_with_watch(ctx: egui::Context, path: &Path, watch_folder: bool) -> Result<Self> {
         let start = Instant::now();
         let scene = Scene::open_lazy(path)?;
         let brushes = BrushSet::for_bundle(&scene.bundle)?;
@@ -1059,9 +1067,9 @@ impl Editor {
             ms(start)
         );
         let size = scene.size();
-        let watch = watch(path, ctx.clone());
+        let watch = watch_folder.then(|| watch(path, ctx.clone()));
         let mut messages = Messages::default();
-        if let Err(e) = &watch {
+        if let Some(Err(e)) = &watch {
             messages.say(
                 Tone::Error,
                 format!("not watching the bundle, so agent edits will not show: {e}"),
@@ -1130,7 +1138,7 @@ impl Editor {
             readout: Readout::default(),
             pending: None,
             stats: Arc::default(),
-            watch: watch.ok(),
+            watch: watch.and_then(Result::ok),
             external: None,
             rng: Rng::new(now_ms()),
             spin: false,

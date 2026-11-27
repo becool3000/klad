@@ -7,6 +7,7 @@
 - Added the design, decision log, task list, roadmap, conventions, and verification guide for the experimental workspace.
 - Open directly into an untitled 1024 × 1024 drawing. First Save names the drawing and keeps its undo history. Edited untitled drawings ask how to proceed on close.
 - Start with a compact palette and brush size control. Open individual panels from Window or choose Full Workspace to bring back the familiar editor layout.
+- Release temporary drafts cleanly on Windows and start live file watching when the drawing is first saved.
 
 ## 1.0.0 (to come)
 

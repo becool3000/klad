@@ -234,7 +234,11 @@ impl Home {
                 anyhow::bail!(words);
             }
         }
-        let mut editor = Editor::open(ctx.clone(), path)?;
+        let mut editor = if draft.is_some() {
+            Editor::open_draft(ctx.clone(), path)?
+        } else {
+            Editor::open(ctx.clone(), path)?
+        };
         if let Some(words) = self.start.as_mut().and_then(|s| s.repaired.take()) {
             editor.say(Tone::Done, words);
         }
@@ -527,9 +531,10 @@ impl Home {
         }
         if self.elegant && start_again {
             self.start_drawing(ctx);
-            if self.editor.is_some() {
-                return;
+            if self.editor.is_none() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Title(start::title(None)));
             }
+            return;
         }
         if let Some(path) = &self.settings_path
             && let Err(e) = self.settings.save(path)
@@ -1160,6 +1165,14 @@ mod tests {
         let mut bundle = Bundle::open(saved).unwrap();
         assert_eq!(entries(&bundle, Stack::Undo).unwrap().len(), 1);
         assert!(step(&mut bundle, Stack::Undo).unwrap().is_some());
+        for _ in 0..100 {
+            h.run_steps(1);
+            if h.state().editor.as_deref().unwrap().scene.total_marks() == 0 {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert_eq!(h.state().editor.as_deref().unwrap().scene.total_marks(), 0);
         assert!(step(&mut bundle, Stack::Redo).unwrap().is_some());
     }
 
@@ -1223,6 +1236,14 @@ mod tests {
         }
 
         let paint = |h: &mut Harness<'static, Home>, y| {
+            for _ in 0..100 {
+                if h.state().editor.as_deref().unwrap().canvas_current() {
+                    break;
+                }
+                h.run_steps(1);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert!(h.state().editor.as_deref().unwrap().canvas_current());
             let from = egui::pos2(510.0, y);
             let to = egui::pos2(565.0, y + 30.0);
             h.hover_at(from);
@@ -1234,6 +1255,7 @@ mod tests {
             h.run_steps(6);
         };
         paint(&mut h, 380.0);
+        assert_eq!(h.state().editor.as_deref().unwrap().scene.total_marks(), 1);
         h.get_by_label("Blue").click();
         h.run_steps(2);
         paint(&mut h, 460.0);

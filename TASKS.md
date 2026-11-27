@@ -1,6 +1,6 @@
 # Current tasks
 
-**Status.** The release-candidate baseline was opened on Windows from `6a15498`. The instant canvas, first-save flow, and compact workspace are implemented on `codex/klad-elegant`. Native Windows verification is in progress.
+**Status.** The instant canvas, first-save flow, and compact workspace are implemented and pushed on `codex/klad-elegant`. Windows mouse, CLI, and focused automated checks passed. The broader Windows suite and physical tablet checks have follow-up.
 
 ## Baseline and setup
 
@@ -15,8 +15,10 @@
 - [x] **Instant canvas.** Launch the editor with a temporary untitled 1024 × 1024 drawing, fitted warm paper, one active paint layer, and the round 12 px ink brush ready. Route **File > New** and pathless `klad open` through the same startup. Keep custom new drawings and explicit file open available.
 - [x] **Minimal workspace.** Render the three primary swatches and brush size control. Start new and existing drawings with the full menus and minimal chrome. Add menu routes to the full workspace, individual panels, jobs, and document switching. Respect palettes in existing drawings.
 - [x] **First save and close.** Ask for a name and location, publish a normal bundle, and switch paths while preserving history and live sync. Handle cancel, collision, and write failure. Prompt on close or quit for edited drafts and discard pristine drafts directly.
-- [ ] **Automated verification.** Cover startup and first stroke, workspace and menus, persistence and close, existing paint/pixel/animation drawings, and CLI edits followed by the editor. Run the applicable checks in [TESTING.md](TESTING.md).
-- [ ] **Windows hands-on pass.** Relaunch from a fresh profile, paint with mouse and pen, try the first save, and record the next point of friction. Check Windows Ink pressure and lift at 100% and 150% display scaling.
+- [x] **Focused automated verification.** Cover startup and first stroke, workspace and menus, first save and close, and external updates to a newly saved drawing. Run laptop layout checks at 100% and 150% interface scale.
+- [x] **Windows mouse smoke.** Launch from a fresh profile and paint on the native canvas using the primary palette.
+- [ ] **Broader Windows verification.** Investigate the nine other failures reported by the full editor suite.
+- [ ] **Physical tablet pass.** Verify Windows Ink pressure and lift at 100% and 150% display scaling, try the first save, and record the next point of friction.
 
 ## Record each verified slice
 
@@ -24,3 +26,5 @@ Add a short result with the build or commit, the scenario or command, and what h
 
 - Untitled drawing slice. Windows release compilation checked the app and CLI. Headless tests passed for startup and pristine-draft replacement, first save with undo and redo across the bundle handoff, collision and write-failure recovery, and close prompt cancellation and discard.
 - Compact workspace slice. All six focused Elegant tests passed on Windows. The tests cover painting immediately in the editor, changing to blue, revealing panels, starting an existing animation in the compact layout, and cancelling Save As during Quit with a draft parked.
+- Native Windows smoke at `f542c11`. A fresh profile opened directly on fitted paper with the palette and 12 px brush. Mouse strokes in two colours were visible. The CLI created, painted, and rendered a drawing, its generated reference matched the checked-in copy, and the MCP server initialized and listed its seven tools. Both laptop layout checks passed.
+- The full Windows editor suite reported 355 passing, 10 failing, and 37 ignored. One failure exposed an untitled-folder cleanup race. Live watching now starts on first Save, and the focused tests verify cleanup and external changes after saving. All six passed in the retest and in three repeat runs. Nine other full-suite failures remain open, including Windows path assertions, a subprocess fixture, and editor journeys.
