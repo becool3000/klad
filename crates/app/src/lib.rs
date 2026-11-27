@@ -3,6 +3,7 @@ mod commands;
 mod composite;
 mod connect;
 mod cursor;
+mod draft;
 mod editor;
 mod finder;
 mod frames;

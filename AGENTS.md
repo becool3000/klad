@@ -6,3 +6,4 @@
 - Protect pen responsiveness, editable strokes, deterministic rendering, and shared drawing integrity. Work through Klad's existing scene, history, and bundle interfaces.
 - Run one build at a time. On Windows, use a separate target directory when the usual executable is open in the editor or held by an agent session.
 - Verify the slice before checking it off. Record automated results and any hands-on checks still due in [TASKS.md](TASKS.md). Update [DECISIONS.md](DECISIONS.md) when a choice settles and [CHANGELOG.md](CHANGELOG.md) when behavior ships or another notable branch change lands.
+- Commit each verified slice and push it to the tracked Elegant branch on the GitHub fork.

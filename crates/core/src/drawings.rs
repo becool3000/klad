@@ -82,6 +82,47 @@ pub fn rename(from: &Path, to: &Path) -> Result<PathBuf> {
     Ok(to)
 }
 
+pub fn publish_draft(from: &Path, to: &Path) -> Result<crate::bundle::Bundle> {
+    check_drawing(from)?;
+    let to = with_extension(to);
+    check_free(&to)?;
+    fs::create_dir(&to).with_context(|| format!("making {}", to.display()))?;
+    let published = (|| {
+        for entry in fs::read_dir(from)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let kind = entry.file_type()?;
+            if name == CACHE || name == "doc.json" || kind.is_symlink() {
+                continue;
+            }
+            let dest = to.join(name);
+            if kind.is_dir() {
+                copy_tree(&entry.path(), &dest)?;
+            } else {
+                fs::copy(entry.path(), dest)?;
+            }
+        }
+        let cache = to.join(CACHE);
+        fs::create_dir(&cache)?;
+        for name in ["copy.json", "notes.json", "selection.json", "sync.json"] {
+            let source = from.join(CACHE).join(name);
+            if source.is_file() {
+                fs::copy(source, cache.join(name))?;
+            }
+        }
+        let history = from.join(CACHE).join("history");
+        if history.is_dir() {
+            copy_tree(&history, &cache.join("history"))?;
+        }
+        crate::bundle::write_atomic(&to.join("doc.json"), &fs::read(from.join("doc.json"))?)?;
+        crate::bundle::Bundle::open(&to)
+    })();
+    if published.is_err() {
+        let _ = fs::remove_dir_all(&to);
+    }
+    published.with_context(|| format!("saving {}", to.display()))
+}
+
 pub fn copy_name(from: &Path) -> PathBuf {
     let stem = from
         .file_stem()

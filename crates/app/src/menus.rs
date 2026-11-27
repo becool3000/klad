@@ -32,8 +32,9 @@ thread_local! {
 static NATIVE: AtomicBool = AtomicBool::new(false);
 
 pub const RECENT: usize = 10;
-pub const OUTSIDE_A_DRAWING: [Cmd; 6] = [
+pub const OUTSIDE_A_DRAWING: [Cmd; 7] = [
     Cmd::NewDocument,
+    Cmd::NewWithOptions,
     Cmd::OpenDocument,
     Cmd::OpenRecent,
     Cmd::Quit,

@@ -88,6 +88,16 @@ pub(crate) struct Home {
     pub(crate) welcome: Option<Welcome>,
     tour: bool,
     shown_from: Option<f64>,
+    elegant: bool,
+    leaving: Option<Leave>,
+    saving_to_leave: bool,
+    quit_confirmed: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leave {
+    Close,
+    Quit,
 }
 
 fn used_twice(e: &anyhow::Error) -> bool {
@@ -105,6 +115,7 @@ impl Home {
         let settings = settings_path.as_deref().map(Settings::load).unwrap_or_default();
         let mut home = Self::with(settings, settings_path, Some(gpu));
         home.native_menus = true;
+        home.elegant = true;
         home.ran_out = klad_core::memory::last_time();
         if updates::due(
             home.settings.check_updates,
@@ -145,11 +156,19 @@ impl Home {
             welcome: None,
             tour: false,
             shown_from: None,
+            elegant: false,
+            leaving: None,
+            saving_to_leave: false,
+            quit_confirmed: false,
         }
     }
 
     pub(crate) fn begin(&mut self, ctx: &egui::Context, path: Option<&Path>) {
         let Some(path) = path else {
+            if self.elegant {
+                self.start_drawing(ctx);
+                return;
+            }
             self.start = Some(Start::new(&self.settings, Section::New));
             if !self.settings.welcomed {
                 self.welcome = Some(Welcome::new(crate::connect::Connect::here()));
@@ -165,7 +184,27 @@ impl Home {
         }
     }
 
+    fn start_drawing(&mut self, ctx: &egui::Context) {
+        let result = crate::draft::Draft::new().and_then(|draft| self.open_drawing(ctx, &draft.path(), Some(draft)));
+        if let Err(error) = result {
+            let words = format!("starting a drawing: {error:#}");
+            match self.editor.as_mut() {
+                Some(editor) => editor.error(words),
+                None => {
+                    let start = self
+                        .start
+                        .get_or_insert_with(|| Start::new(&self.settings, Section::New));
+                    start.error = Some(words);
+                }
+            }
+        }
+    }
+
     pub(crate) fn open(&mut self, ctx: &egui::Context, path: &Path) -> Result<()> {
+        self.open_drawing(ctx, path, None)
+    }
+
+    fn open_drawing(&mut self, ctx: &egui::Context, path: &Path, draft: Option<crate::draft::Draft>) -> Result<()> {
         let (made, told) = start::brought_in(path)?;
         let path = made.as_path();
         let same = |e: &Editor| crate::start::same_drawing(&e.scene.bundle.root, path);
@@ -209,11 +248,16 @@ impl Home {
         if let Some(words) = klad_core::memory::fit(w, h).words(w, h) {
             editor.say(Tone::Info, words);
         }
-        settings.opened(path);
+        if draft.is_none() {
+            settings.opened(path);
+        }
         settings.offer_real_size(editor.scene.bundle.doc.pixel_art());
         editor.settings = settings.clone();
         editor.settings_path = self.settings_path.clone();
         editor.settings_dirty = true;
+        if let Some(draft) = draft {
+            editor.start_draft(draft);
+        }
         if let Some(gpu) = &self.gpu {
             gpu.renderer.write().callback_resources.insert(CanvasGpu::new(
                 &gpu.device,
@@ -226,8 +270,10 @@ impl Home {
         let mut editor = Box::new(editor);
         if let Some(old) = self.editor.take() {
             old.hand_over(&mut editor);
-            self.parked.insert(self.at.min(self.parked.len()), old);
-            self.at = (self.at + 1).min(self.parked.len());
+            if editor.is_draft() || !old.is_draft() || old.edited_draft() || old.busy_draft() {
+                self.parked.insert(self.at.min(self.parked.len()), old);
+                self.at = (self.at + 1).min(self.parked.len());
+            }
         }
         self.editor = Some(editor);
         self.start = None;
@@ -320,13 +366,24 @@ impl Home {
 
     fn close_slot(&mut self, ctx: &egui::Context, slot: usize) {
         if slot == self.at {
-            self.close(ctx);
+            self.request_leave(ctx, Leave::Close);
             return;
         }
         let index = if slot < self.at { slot } else { slot - 1 };
+        if self
+            .parked
+            .get(index)
+            .is_some_and(|e| e.edited_draft() || e.busy_draft())
+        {
+            self.show_slot(ctx, slot);
+            self.request_leave(ctx, Leave::Close);
+            return;
+        }
         if index < self.parked.len() {
             let parked = self.parked.remove(index);
-            crate::finder::refresh(vec![parked.scene.bundle.root.clone()]);
+            if !parked.is_draft() {
+                crate::finder::refresh(vec![parked.scene.bundle.root.clone()]);
+            }
             self.settings = self
                 .editor
                 .as_ref()
@@ -392,6 +449,10 @@ impl Home {
     }
 
     fn picked(&mut self, ctx: &egui::Context) -> Option<PathBuf> {
+        if self.document_modal() {
+            menus::take();
+            return None;
+        }
         menus::take()
             .into_iter()
             .fold(None, |path, picked| match (picked, self.editor.as_mut()) {
@@ -410,7 +471,11 @@ impl Home {
                     editor.run_later(cmd);
                     path
                 }
-                (Picked::Run(Cmd::NewDocument), None) => {
+                (Picked::Run(Cmd::NewDocument), None) if self.elegant => {
+                    self.start_drawing(ctx);
+                    path
+                }
+                (Picked::Run(Cmd::NewDocument | Cmd::NewWithOptions), None) => {
                     self.start = Some(Start::new(&self.settings, Section::New));
                     path
                 }
@@ -434,11 +499,13 @@ impl Home {
             })
     }
 
-    fn close(&mut self, ctx: &egui::Context) {
+    fn close(&mut self, ctx: &egui::Context, start_again: bool) {
         let Some(editor) = self.editor.take() else {
             return;
         };
-        crate::finder::refresh(vec![editor.scene.bundle.root.clone()]);
+        if !editor.is_draft() {
+            crate::finder::refresh(vec![editor.scene.bundle.root.clone()]);
+        }
         self.settings = editor.settings.clone();
         if !self.parked.is_empty() {
             let index = self.at.min(self.parked.len() - 1);
@@ -455,6 +522,12 @@ impl Home {
             }
             return;
         }
+        if self.elegant && start_again {
+            self.start_drawing(ctx);
+            if self.editor.is_some() {
+                return;
+            }
+        }
         if let Some(path) = &self.settings_path
             && let Err(e) = self.settings.save(path)
         {
@@ -467,8 +540,104 @@ impl Home {
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(start::title(None)));
     }
 
+    fn request_leave(&mut self, ctx: &egui::Context, leave: Leave) {
+        if self.leaving.is_some() {
+            return;
+        }
+        if leave == Leave::Quit
+            && !self
+                .editor
+                .as_deref()
+                .is_some_and(|e| e.edited_draft() || e.busy_draft())
+            && let Some(index) = self.parked.iter().position(|e| e.edited_draft() || e.busy_draft())
+        {
+            self.show_slot(ctx, if index < self.at { index } else { index + 1 });
+        }
+        match self.editor.as_deref_mut() {
+            Some(editor) if editor.busy_draft() => {
+                editor.error("finish the current edit or job before closing".to_string());
+            }
+            Some(editor) if editor.edited_draft() => {
+                self.leaving = Some(leave);
+                self.saving_to_leave = editor.asking_first_save();
+            }
+            _ if leave == Leave::Close => self.close(ctx, true),
+            _ => {
+                self.quit_confirmed = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
+    }
+
+    fn document_modal(&self) -> bool {
+        self.leaving.is_some() || self.editor.as_deref().is_some_and(Editor::asking_first_save)
+    }
+
+    fn finish_leaving(&mut self, ctx: &egui::Context, leave: Leave, discard: bool) {
+        self.leaving = None;
+        self.saving_to_leave = false;
+        match leave {
+            Leave::Close => self.close(ctx, true),
+            Leave::Quit => {
+                if discard {
+                    self.close(ctx, false);
+                }
+                self.request_leave(ctx, Leave::Quit);
+            }
+        }
+    }
+
+    fn leave_window(&mut self, ctx: &egui::Context) {
+        let Some(leave) = self.leaving else { return };
+        if self.saving_to_leave {
+            if let Some(editor) = self.editor.as_deref() {
+                if editor.asking_first_save() {
+                    return;
+                }
+                if !editor.is_draft() {
+                    self.finish_leaving(ctx, leave, false);
+                    return;
+                }
+            }
+            self.leaving = None;
+            self.saving_to_leave = false;
+            return;
+        }
+        let modal = egui::Modal::new(egui::Id::unique("close untitled")).show(ctx, |ui| {
+            ui.heading("Save changes to Untitled?");
+            ui.horizontal(|ui| {
+                let save = ui.button("Save").clicked();
+                let discard = ui.button("Discard").clicked();
+                let cancel = ui.button("Cancel").clicked();
+                (save, discard, cancel)
+            })
+            .inner
+        });
+        let (save, discard, cancel) = modal.inner;
+        if discard {
+            self.finish_leaving(ctx, leave, true);
+        } else if cancel || modal.should_close() {
+            self.leaving = None;
+        } else if save && let Some(editor) = self.editor.as_deref_mut() {
+            editor.ask_first_save();
+            self.saving_to_leave = true;
+        }
+    }
+
     pub(crate) fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        if self.elegant
+            && ctx.input(|i| i.viewport().close_requested())
+            && !self.quit_confirmed
+            && self
+                .editor
+                .iter()
+                .chain(&self.parked)
+                .any(|e| e.edited_draft() || e.busy_draft())
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.request_leave(&ctx, Leave::Quit);
+        }
         self.tend_menus(&ctx);
         let from_menu = self.picked(&ctx);
         self.checked();
@@ -482,6 +651,8 @@ impl Home {
         }
         let mut chosen = None;
         let mut closing = false;
+        let mut quitting = false;
+        let mut new_drawing = false;
         let mut gone = None;
         let mut cycle = std::mem::take(&mut self.cycling);
         if !self.parked.is_empty() {
@@ -496,6 +667,7 @@ impl Home {
             chosen = Some(path);
         }
         if welcomed.is_none()
+            && !self.document_modal()
             && let Some((slot, close)) = self.drawing_tabs(ui)
         {
             match close {
@@ -509,9 +681,13 @@ impl Home {
                 match editor.wants.take() {
                     Some(Want::Cycle(by)) => cycle += by,
                     Some(Want::Close) => closing = true,
+                    Some(Want::Quit) => quitting = true,
                     Some(Want::Gone) => gone = Some(editor.scene.bundle.root.clone()),
                     Some(Want::Path(path)) => chosen = Some(path),
-                    Some(Want::New) => self.start = Some(Start::new(&editor.settings, Section::New)),
+                    Some(Want::New) if self.elegant => new_drawing = true,
+                    Some(Want::New | Want::NewWithOptions) => {
+                        self.start = Some(Start::new(&editor.settings, Section::New))
+                    }
                     Some(Want::Recent) => self.start = Some(Start::new(&editor.settings, Section::Recent)),
                     Some(Want::Open) if picker::NATIVE => {
                         let folder = editor.settings.drawings_folder();
@@ -615,7 +791,7 @@ impl Home {
             }
         }
         if let Some(root) = gone {
-            self.close(&ctx);
+            self.close(&ctx, false);
             let name = root
                 .file_stem()
                 .map_or_else(|| root.display().to_string(), |s| s.to_string_lossy().to_string());
@@ -626,16 +802,23 @@ impl Home {
             }
         }
         if closing {
-            self.close(&ctx);
+            self.request_leave(&ctx, Leave::Close);
         }
-        if cycle != 0 {
+        if quitting {
+            self.request_leave(&ctx, Leave::Quit);
+        }
+        if new_drawing && !self.document_modal() {
+            self.start_drawing(&ctx);
+        }
+        if cycle != 0 && !self.document_modal() {
             self.cycle(&ctx, cycle);
         }
         let tour = self.start.as_ref().is_some_and(|s| s.tour) || std::mem::take(&mut self.tour);
-        if let Some(path) = chosen
-            .or(from_menu)
-            .or_else(|| dropped(&ctx))
-            .or_else(crate::opened::take)
+        if !self.document_modal()
+            && let Some(path) = chosen
+                .or(from_menu)
+                .or_else(|| dropped(&ctx))
+                .or_else(crate::opened::take)
             && let Err(e) = self.open(&ctx, &path).inspect(|_| {
                 if let Some(editor) = self.editor.as_mut().filter(|_| tour) {
                     editor.start_first_steps();
@@ -652,6 +835,7 @@ impl Home {
                 (None, None) => {}
             }
         }
+        self.leave_window(&ctx);
         self.open_links(&ctx);
         self.cursor.frame(&ctx);
     }
@@ -764,6 +948,7 @@ impl eframe::App for Home {
             self.editor
                 .iter()
                 .chain(&self.parked)
+                .filter(|editor| !editor.is_draft())
                 .map(|editor| editor.scene.bundle.root.clone())
                 .collect(),
         );
@@ -898,6 +1083,103 @@ mod tests {
             .bundle
             .root
             .clone()
+    }
+
+    fn elegant_home(dir: &Path) -> Harness<'static, Home> {
+        let mut first = home(dir, &[]);
+        first.elegant = true;
+        first.settings.welcomed = false;
+        first.begin(&egui::Context::default(), None);
+        harness(first)
+    }
+
+    fn paint_draft(h: &mut Harness<'static, Home>) {
+        use klad_core::ops::Op;
+        let mut bundle = Bundle::open(opened(h)).unwrap();
+        let layer = &bundle.doc.layers[0].id;
+        let stroke = Op::parse(serde_json::json!({
+            "op": "stroke", "layer": layer, "brush": "ink",
+            "color": "#d63838", "path": "M32 34 L80 100", "size": 12, "seed": 1
+        }))
+        .unwrap();
+        bundle.apply_as(&[stroke], "editor").unwrap();
+        h.run_steps(4);
+        h.state_mut().editor.as_mut().unwrap().follow_the_folder().unwrap();
+    }
+
+    #[test]
+    fn elegant_opens_a_pristine_draft_and_replaces_it_only_after_opening_a_drawing() {
+        let dir = folder("elegant-start");
+        let mut h = elegant_home(&dir);
+        let first = opened(&h);
+        let editor = h.state().editor.as_deref().unwrap();
+        assert!(editor.is_draft() && !editor.edited_draft());
+        assert_eq!(editor.scene.size(), (1024, 1024));
+        assert_eq!(editor.scene.bundle.doc.canvas.background.as_deref(), Some("#f4efe6"));
+        assert_eq!(editor.scene.bundle.doc.layers.len(), 1);
+        assert!(editor.settings.documents.is_empty());
+        assert!(h.state().welcome.is_none());
+        assert!(!first.starts_with(&dir));
+        let ctx = h.ctx.clone();
+        assert!(h.state_mut().open(&ctx, &dir.join("missing.klad")).is_err());
+        assert_eq!(opened(&h), first);
+
+        let other = dir.join("existing.klad");
+        Bundle::blank(&other, &small(), "cli").unwrap();
+        h.state_mut().open(&ctx, &other).unwrap();
+        assert_eq!(opened(&h), other);
+        assert_eq!(h.state().drawings(), vec![other]);
+        assert!(!first.exists());
+    }
+
+    #[test]
+    fn elegant_first_save_preserves_history_and_keeps_the_draft_on_failure() {
+        use klad_core::history::{Stack, entries, step};
+
+        let dir = folder("elegant-save");
+        let mut h = elegant_home(&dir);
+        paint_draft(&mut h);
+        let first = opened(&h);
+        let editor = h.state_mut().editor.as_mut().unwrap();
+        assert!(editor.edited_draft());
+        let occupied = dir.join("occupied.klad");
+        std::fs::create_dir(&occupied).unwrap();
+        let unwritable = dir.join("a-file");
+        std::fs::write(&unwritable, b"test").unwrap();
+        assert!(editor.save_draft(&dir, "occupied").is_err());
+        assert!(editor.save_draft(&unwritable, "test").is_err());
+        assert!(editor.is_draft() && first.exists());
+        assert!(std::fs::read_dir(&occupied).unwrap().next().is_none());
+
+        let saved = editor.save_draft(&dir, "sketch").unwrap();
+        assert_eq!(saved, dir.join("sketch.klad"));
+        assert!(!editor.is_draft() && !first.exists());
+        let mut bundle = Bundle::open(saved).unwrap();
+        assert_eq!(entries(&bundle, Stack::Undo).unwrap().len(), 1);
+        assert!(step(&mut bundle, Stack::Undo).unwrap().is_some());
+        assert!(step(&mut bundle, Stack::Redo).unwrap().is_some());
+    }
+
+    #[test]
+    fn elegant_asks_before_closing_an_edited_draft_and_can_cancel() {
+        let dir = folder("elegant-close");
+        let mut h = elegant_home(&dir);
+        let first = opened(&h);
+        paint_draft(&mut h);
+        let ctx = h.ctx.clone();
+        h.state_mut().request_leave(&ctx, Leave::Close);
+        h.run_steps(2);
+        h.get_by_label("Cancel").click();
+        h.run_steps(2);
+        assert!(h.state().leaving.is_none());
+        assert_eq!(opened(&h), first);
+        h.state_mut().request_leave(&ctx, Leave::Close);
+        h.run_steps(2);
+        h.get_by_label("Discard").click();
+        h.run_steps(2);
+        assert_ne!(opened(&h), first);
+        assert!(!first.exists());
+        assert!(!h.state().editor.as_ref().unwrap().edited_draft());
     }
 
     #[test]

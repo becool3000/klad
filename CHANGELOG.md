@@ -5,6 +5,7 @@
 ### Klad Elegant
 
 - Added the design, decision log, task list, roadmap, conventions, and verification guide for the experimental workspace. The instant-canvas editor is queued in [TASKS.md](TASKS.md).
+- Open directly into an untitled 1024 × 1024 drawing. First Save names the drawing and keeps its undo history. Edited untitled drawings ask how to proceed on close.
 
 ## 1.0.0 (to come)
 

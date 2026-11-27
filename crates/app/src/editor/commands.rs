@@ -283,7 +283,13 @@ impl Editor {
                 (_, true) => Some("finish the drag first".into()),
                 _ => None,
             },
+            Cmd::Save | Cmd::SaveCopy if self.is_draft() => self
+                .busy_draft()
+                .then(|| "finish the current edit or job first".to_string()),
             Cmd::Save => None,
+            Cmd::CopyPath | Cmd::RenameDrawing | Cmd::DuplicateDrawing if self.is_draft() => {
+                Some("save this drawing first".to_string())
+            }
             Cmd::WeightPaint | Cmd::WeightAdd | Cmd::WeightRemove | Cmd::WeightSmooth | Cmd::PickWeight => {
                 (self.tool != Tool::Bone || self.bones.mode != super::bones::Mode::Weights)
                     .then(|| "these are for the bone tool's weights: press the bone tool, then weights".to_string())
@@ -1117,6 +1123,7 @@ impl Editor {
             }
             Cmd::Paste => self.paste()?,
             Cmd::MoveToNewLayer => self.move_to_new_layer()?,
+            Cmd::Save | Cmd::SaveCopy if self.is_draft() => self.ask_first_save(),
             Cmd::Save => self.say_saved(),
             Cmd::SaveCopy => self.ask_name(super::drawingfile::Ask::SaveCopy),
             Cmd::RenameDrawing => self.ask_name(super::drawingfile::Ask::Rename),
@@ -1331,12 +1338,13 @@ impl Editor {
             Cmd::PasteCellsLinked => self.paste_cells(true)?,
             Cmd::ClipSettings => self.windows.clip = !self.windows.clip,
             Cmd::NewDocument => self.wants = Some(super::Want::New),
+            Cmd::NewWithOptions => self.wants = Some(super::Want::NewWithOptions),
             Cmd::NewFromClipboard => self.new_from_clipboard()?,
             Cmd::CopyMerged => self.copy_merged()?,
             Cmd::CloseDocument => self.wants = Some(super::Want::Close),
             Cmd::FirstSteps => self.first.open = !self.first.open,
             Cmd::Welcome => self.wants = Some(super::Want::Welcome),
-            Cmd::Quit => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            Cmd::Quit => self.wants = Some(super::Want::Quit),
             Cmd::OpenDocument => self.wants = Some(super::Want::Open),
             Cmd::OpenRecent => self.wants = Some(super::Want::Recent),
             Cmd::About => self.windows.about = !self.windows.about,

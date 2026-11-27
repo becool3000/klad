@@ -252,6 +252,7 @@ pub enum Cmd {
     PasteCellsLinked,
     ClipSettings,
     NewDocument,
+    NewWithOptions,
     NewFromClipboard,
     OpenDocument,
     OpenRecent,
@@ -625,7 +626,7 @@ use Repeat as R;
 use Trigger as T;
 
 impl Cmd {
-    pub const ALL: [Cmd; 274] = [
+    pub const ALL: [Cmd; 275] = [
         Cmd::Brush,
         Cmd::Eraser,
         Cmd::Fill,
@@ -852,6 +853,7 @@ impl Cmd {
         Cmd::PasteCellsLinked,
         Cmd::ClipSettings,
         Cmd::NewDocument,
+        Cmd::NewWithOptions,
         Cmd::NewFromClipboard,
         Cmd::CloseDocument,
         Cmd::Quit,
@@ -3181,7 +3183,16 @@ impl Cmd {
                 G::File,
                 T::Press(const { &[cmd(Key::N)] }),
                 R::No,
-                "a new .klad bundle: name, folder, size, background; this one stays saved",
+                "a new untitled painting on 1024 by 1024 paper",
+            ),
+            Cmd::NewWithOptions => spec(
+                "file.new-with-options",
+                "new drawing with options",
+                icon::FILE_PLUS,
+                G::File,
+                T::None,
+                R::No,
+                "create a drawing with your choice of name, folder, size and background",
             ),
             Cmd::NewFromClipboard => spec(
                 "file.new-from-clipboard",
@@ -3612,7 +3623,8 @@ impl Cmd {
             Cmd::PasteCells => "Paste cells",
             Cmd::PasteCellsLinked => "Paste cells as links",
             Cmd::ClipSettings => "Clip settings…",
-            Cmd::NewDocument => "New…",
+            Cmd::NewDocument => "New",
+            Cmd::NewWithOptions => "New with Options…",
             Cmd::NewFromClipboard => "New from clipboard",
             Cmd::OpenDocument => "Open…",
             Cmd::OpenRecent => "All recent drawings…",
@@ -3702,6 +3714,7 @@ pub const MENUS: [Menu; 9] = [
         title: "File",
         items: &[
             Run(Cmd::NewDocument),
+            Run(Cmd::NewWithOptions),
             Run(Cmd::NewFromClipboard),
             Run(Cmd::OpenDocument),
             Item::Recent,
@@ -4393,7 +4406,7 @@ mod tests {
             "holds are gestures, not menu items"
         );
         assert!(IN_APP_MENU.iter().all(|c| listed.contains(c)));
-        assert_eq!(menu_label(Cmd::NewDocument), "New…");
+        assert_eq!(menu_label(Cmd::NewDocument), "New");
         assert_eq!(Bindings::default().menu_key(Cmd::Delete), "Backspace");
         assert_eq!(Bindings::default().menu_key(Cmd::Redo), format!("shift {CMD} Z"));
     }

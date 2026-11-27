@@ -106,7 +106,7 @@ This reference is licensed under the MIT License (`LICENSE-MIT`), unlike klad it
 - [`klad report`](#klad-report): Print a problem report to paste into an issue: version, system and the last lines of klad's log
 - [`klad updates`](#klad-updates): Check now whether a newer klad is out (the editor also checks once a day by itself)
 - [`klad bench`](#klad-bench): Measure stroke storage, brush speed, replay, cache and compositing
-- [`klad open`](#klad-open): Open the editor, on a bundle or on the start window (new, open, recent)
+- [`klad open`](#klad-open): Open the editor on a bundle or a new untitled canvas
 - [`klad mcp`](#klad-mcp): Serve klad to agent apps such as Claude Desktop and Codex (MCP), or connect klad to one
 
 ## klad import
@@ -5103,7 +5103,7 @@ Options:
 ## klad open
 
 ```text
-Open the editor, on a bundle or on the start window (new, open, recent)
+Open the editor on a bundle or a new untitled canvas
 
 Usage: klad open [BUNDLE]
 

@@ -24,6 +24,8 @@ Thank you for looking. klad is young and changes fast; issues with a drawing tha
 
 Use [CONVENTIONS.md](CONVENTIONS.md) for implementation and [TESTING.md](TESTING.md) for verification. Record checks run and any hands-on checks still open in [TASKS.md](TASKS.md). Record notable changes in [CHANGELOG.md](CHANGELOG.md) when they land. Keep later possibilities in [ROADMAP.md](ROADMAP.md).
 
+Commit and push each verified slice to the fork's `codex/klad-elegant` branch.
+
 See [CLAUDE.md](CLAUDE.md) for Klad's existing engineering rules and test harnesses.
 
 - No comments in code except `// TODO:`. Names and small functions carry the meaning.

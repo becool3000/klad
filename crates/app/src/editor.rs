@@ -818,9 +818,11 @@ struct PaletteState {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Want {
     New,
+    NewWithOptions,
     Open,
     Recent,
     Close,
+    Quit,
     Gone,
     Path(std::path::PathBuf),
     Cycle(i32),
@@ -1025,6 +1027,8 @@ pub(crate) struct Editor {
     cut_view: Option<CutView>,
     timeline: timeline::Timeline,
     frames: FrameCache,
+    draft: Option<crate::draft::Draft>,
+    first_save: Option<drawingfile::FirstSave>,
     clipboard: Option<copy::Copied>,
 }
 
@@ -1269,6 +1273,8 @@ impl Editor {
             clipboard: None,
             timeline: timeline::Timeline::default(),
             frames,
+            draft: None,
+            first_save: None,
         };
         editor.use_defaults();
         let newest = klad_core::history::peek(&editor.scene.bundle, Stack::Undo)
@@ -1428,18 +1434,7 @@ impl Editor {
     fn follow(&mut self, to: PathBuf) {
         let from = self.scene.bundle.root.clone();
         self.scene.bundle.follow(to.clone());
-        self.frames.disk = Some(self.scene.pictures());
-        self.watch = match watch(&to, self.ctx.clone()) {
-            Ok(watch) => Some(watch),
-            Err(e) => {
-                self.say(
-                    Tone::Error,
-                    format!("not watching the drawing's folder, so agent edits will not show: {e}"),
-                );
-                None
-            }
-        };
-        self.external.get_or_insert(now_ms());
+        self.watch_drawing(&to);
         self.settings.moved(&from, &to);
         self.settings_dirty = true;
         self.ctx
@@ -1451,6 +1446,21 @@ impl Editor {
             Tone::Info,
             format!("this drawing's folder was renamed: it is called {name} now, and klad goes on in it"),
         );
+    }
+
+    fn watch_drawing(&mut self, to: &Path) {
+        self.frames.disk = Some(self.scene.pictures());
+        self.watch = match watch(to, self.ctx.clone()) {
+            Ok(watch) => Some(watch),
+            Err(e) => {
+                self.say(
+                    Tone::Error,
+                    format!("not watching the drawing's folder, so agent edits will not show: {e}"),
+                );
+                None
+            }
+        };
+        self.external.get_or_insert(now_ms());
     }
 
     fn sync(&mut self) -> Result<()> {

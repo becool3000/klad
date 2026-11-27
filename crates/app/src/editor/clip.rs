@@ -183,13 +183,10 @@ impl Editor {
         let Some(exe) = crate::start::draw_binary() else {
             bail!("the klad command line tool is missing next to the editor: install klad again (it ships both)");
         };
-        let folder = self
-            .scene
-            .bundle
-            .root
-            .parent()
-            .map(std::path::Path::to_path_buf)
-            .unwrap_or_else(std::env::temp_dir);
+        let folder = self.bundle_home();
+        if self.is_draft() {
+            std::fs::create_dir_all(&folder)?;
+        }
         let target = (1..)
             .map(|n| match n {
                 1 => folder.join("pasted.klad"),

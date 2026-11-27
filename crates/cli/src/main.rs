@@ -2959,7 +2959,7 @@ enum Command {
         seed: u64,
     },
     #[cfg(feature = "editor")]
-    #[command(about = "Open the editor, on a bundle or on the start window (new, open, recent)")]
+    #[command(about = "Open the editor on a bundle or a new untitled canvas")]
     Open { bundle: Option<PathBuf> },
     #[command(
         about = "Serve klad to agent apps such as Claude Desktop and Codex (MCP), or connect klad to one",

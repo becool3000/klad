@@ -201,6 +201,9 @@ pub(super) fn resolve(home: &Path, folder: &str) -> PathBuf {
 
 impl Editor {
     pub(super) fn bundle_home(&self) -> PathBuf {
+        if self.is_draft() {
+            return self.settings.drawings_folder();
+        }
         let root = self.scene.bundle.root.components().collect::<PathBuf>();
         match root.parent() {
             Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),

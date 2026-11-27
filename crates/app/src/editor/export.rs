@@ -510,7 +510,10 @@ impl Editor {
     }
 
     pub(super) fn export(&mut self) -> Result<()> {
-        let form = self.export.clone();
+        let mut form = self.export.clone();
+        if self.is_draft() && form.name.trim().is_empty() && form.folder.trim().is_empty() && form.what != What::Godot {
+            form.name = "Untitled".into();
+        }
         if !matches!(form.what, What::Image | What::Aseprite | What::Svg | What::Pdf) && form.range.trim().is_empty() {
             bail!("say which frames: all, a clip's name or a range like 0-11");
         }

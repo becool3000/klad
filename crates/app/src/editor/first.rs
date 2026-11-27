@@ -116,7 +116,10 @@ impl Editor {
                 ui.horizontal(|ui| {
                     self.command_button(ui, Cmd::ConnectAgent, Some("connect an agent app"));
                     if ui
-                        .button(format!("{} copy a request", icon::COPY))
+                        .add_enabled(
+                            !self.is_draft(),
+                            egui::Button::new(format!("{} copy a request", icon::COPY)),
+                        )
                         .hint("a first request for your agent, with this drawing's path in it")
                         .clicked()
                     {

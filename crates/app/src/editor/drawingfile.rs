@@ -4,7 +4,7 @@ use crate::theme::{self, Hint};
 use anyhow::{Result, bail};
 use egui::RichText;
 use klad_core::drawings;
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Ask {
@@ -18,7 +18,120 @@ pub(super) struct Naming {
     pub name: String,
 }
 
+pub(super) struct FirstSave {
+    name: String,
+    folder: PathBuf,
+    error: Option<String>,
+}
+
 impl Editor {
+    pub(crate) fn start_draft(&mut self, draft: crate::draft::Draft) {
+        self.pick("ink");
+        self.previous_brush = "ink".into();
+        self.tool = super::Tool::Brush;
+        self.size = 12.0;
+        self.set_colour(crate::color::rgba_of(crate::draft::PRIMARIES[0].1).unwrap());
+        self.draft = Some(draft);
+    }
+
+    pub(crate) fn is_draft(&self) -> bool {
+        self.draft.is_some()
+    }
+
+    pub(crate) fn edited_draft(&self) -> bool {
+        self.draft
+            .as_ref()
+            .is_some_and(|draft| self.scene.bundle.doc.rev != draft.revision || !self.pins.is_empty())
+    }
+
+    pub(crate) fn busy_draft(&self) -> bool {
+        self.is_draft() && (self.busy() || !self.jobs.is_empty())
+    }
+
+    pub(crate) fn ask_first_save(&mut self) {
+        self.first_save.get_or_insert_with(|| FirstSave {
+            name: String::new(),
+            folder: self.settings.drawings_folder(),
+            error: None,
+        });
+    }
+
+    pub(crate) fn asking_first_save(&self) -> bool {
+        self.first_save.is_some()
+    }
+
+    pub(crate) fn save_draft(&mut self, folder: &Path, name: &str) -> Result<PathBuf> {
+        if !self.is_draft() || self.busy_draft() {
+            bail!("finish the current edit or job first");
+        }
+        let name = name.trim();
+        let path = Path::new(name);
+        if !matches!(path.components().collect::<Vec<_>>().as_slice(), [Component::Normal(part)] if *part == path.as_os_str())
+            || name.trim_end_matches(".klad").trim().is_empty()
+        {
+            bail!("give the drawing a name without a folder");
+        }
+        self.settled_for_files()?;
+        std::fs::create_dir_all(folder)?;
+        let root = self.scene.bundle.root.clone();
+        let bundle = drawings::publish_draft(&root, &folder.join(name))?;
+        let to = bundle.root.clone();
+        self.scene.bundle = bundle;
+        self.watch_drawing(&to);
+        self.draft = None;
+        self.settings.opened(&to);
+        self.settings_dirty = true;
+        if let Err(e) = drawings::keep_opened(&to) {
+            crate::report::log(&format!("could not remember the drawing at first save: {e:#}"));
+        }
+        self.ctx
+            .send_viewport_cmd(egui::ViewportCommand::Title(crate::start::title(Some(&to))));
+        self.say(Tone::Done, format!("saved {}", self.stem()));
+        Ok(to)
+    }
+
+    pub(super) fn first_save_window(&mut self, ctx: &egui::Context) {
+        let Some(mut save) = self.first_save.take() else {
+            return;
+        };
+        let shown = egui::Modal::new(egui::Id::unique("first save")).show(ctx, |ui| {
+            ui.heading("Save As");
+            let name = ui.label("Name");
+            let field = ui.text_edit_singleline(&mut save.name).labelled_by(name.id);
+            ui.horizontal(|ui| {
+                ui.label(crate::places::tilde(&save.folder));
+                if ui.button("Choose Folder…").clicked()
+                    && let Some(folder) = crate::picker::choose_folder(Some(&save.folder), "Save in")
+                {
+                    save.folder = folder;
+                }
+            });
+            if let Some(error) = &save.error {
+                ui.label(error);
+            }
+            ui.horizontal(|ui| {
+                let later = ui.button("Cancel").clicked();
+                let now = ui
+                    .add_enabled(!save.name.trim().is_empty(), egui::Button::new("Save"))
+                    .clicked()
+                    || (field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
+                (now, later)
+            })
+            .inner
+        });
+        let (now, later) = shown.inner;
+        if later || shown.should_close() {
+            return;
+        }
+        if now {
+            match self.save_draft(&save.folder, &save.name) {
+                Ok(_) => return,
+                Err(error) => save.error = Some(format!("{error:#}")),
+            }
+        }
+        self.first_save = Some(save);
+    }
+
     fn stem(&self) -> String {
         self.scene
             .bundle
