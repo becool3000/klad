@@ -22,6 +22,7 @@ pub(super) struct FirstSave {
     name: String,
     folder: PathBuf,
     error: Option<String>,
+    focus_name: bool,
 }
 
 impl Editor {
@@ -53,6 +54,7 @@ impl Editor {
             name: String::new(),
             folder: self.settings.drawings_folder(),
             error: None,
+            focus_name: true,
         });
     }
 
@@ -98,9 +100,13 @@ impl Editor {
             ui.heading("Save As");
             let name = ui.label("Name");
             let field = ui.text_edit_singleline(&mut save.name).labelled_by(name.id);
+            if std::mem::take(&mut save.focus_name) {
+                field.request_focus();
+            }
             ui.horizontal(|ui| {
                 ui.label(crate::places::tilde(&save.folder));
-                if ui.button("Choose Folder…").clicked()
+                if crate::picker::NATIVE
+                    && ui.button("Choose Folder…").clicked()
                     && let Some(folder) = crate::picker::choose_folder(Some(&save.folder), "Save in")
                 {
                     save.folder = folder;

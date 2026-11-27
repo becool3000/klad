@@ -1,4 +1,4 @@
-_Last updated: 2026-11-22 20:10_
+_Last updated: 2026-11-26 17:14_
 
 # Getting started
 
@@ -17,12 +17,10 @@ On Linux, build klad from source. On a Mac and on Windows the pen gives pressure
 
 ## Make a drawing
 
-![The start window, with recent drawings and the samples](../images/start-window.png)
+1. Open Klad Elegant and paint on the untitled canvas. Pick a swatch or adjust **brush size** above the canvas.
+2. Press **cmd S**, give the drawing a name, and choose where it goes.
 
-1. Start klad and press **cmd N**. The first time, a welcome comes first: it connects your agent app and offers the first steps. Skip it with **Esc**.
-2. Type a name and click **Create**.
-
-There's nothing to save: klad writes every change to the drawing as you make it. **cmd S** says so, and where the drawing is.
+After the first save, Klad writes changes as you draw. **File > New** (**cmd N**) opens another 1024 × 1024 canvas. **File > New with Options…** starts a drawing with your own dimensions and settings.
 
 ## Save a copy, rename or go back
 
@@ -39,7 +37,7 @@ On a Mac, select a drawing in Finder and press **space** to see it, and icon and
 
 ## Keep several drawings open
 
-Open another drawing with **cmd O**, **cmd N** or the start window: the one you were in stays open. A tab for each open drawing shows above the canvas. Click a tab, or press **ctrl Tab** and **ctrl shift Tab**, to go between them. Strokes and shapes you copy in one drawing paste into another, with their brushes and pictures.
+Use **Window > Next open drawing** and **Previous open drawing** to switch. **Window > Full Workspace** also shows tabs above the canvas. Strokes and shapes you copy in one drawing paste into another with their brushes and pictures.
 
 ## Paint, then change a stroke
 
@@ -53,6 +51,7 @@ Every stroke stays editable like this, hours later too: see [Changing strokes](s
 
 ## Find your way around
 
+- Open a panel from **Window**, or choose **Window > Full Workspace** to show the full editor.
 - **cmd K** finds any command: type a word for what you want to do.
 - **?** lists every key.
 - Hold **space** and drag to pan, pinch or hold **cmd** and scroll to zoom, and press **F** to see the whole canvas.

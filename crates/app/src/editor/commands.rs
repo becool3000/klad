@@ -217,6 +217,10 @@ impl Editor {
         }
         match cmd {
             Cmd::Undo | Cmd::Redo => editing,
+            Cmd::FullWorkspace if self.workspace.is_none() => Some("the full workspace is already open".into()),
+            Cmd::ToolOptions | Cmd::StatusBar if self.full_workspace() => {
+                Some("this is part of the full workspace".into())
+            }
             Cmd::CloseDocument => (!self.jobs.is_empty())
                 .then(|| "wait for the running jobs, or cancel them in the status line".to_string())
                 .or(editing),
@@ -752,6 +756,13 @@ impl Editor {
             Cmd::ClipOwnFps => self.current_clip().is_some_and(|c| c.fps.is_some()),
             Cmd::HideAll => layout.hidden,
             Cmd::HideDock => !layout.dock,
+            Cmd::FullWorkspace => self.full_workspace(),
+            Cmd::ToolOptions => {
+                self.full_workspace() || self.workspace.as_ref().is_some_and(|workspace| workspace.options)
+            }
+            Cmd::StatusBar => {
+                self.full_workspace() || self.workspace.as_ref().is_some_and(|workspace| workspace.status)
+            }
             Cmd::LayersPane => self.shows_pane(Pane::Layers),
             Cmd::ToolPane => self.shows_pane(Pane::Tool),
             Cmd::BrushPane => self.shows_pane(Pane::Brush),
@@ -1529,6 +1540,18 @@ impl Editor {
                 }
             }
             Cmd::HideAll => self.settings.layout.hidden = !self.settings.layout.hidden,
+            Cmd::FullWorkspace => self.toggle_workspace(),
+            Cmd::ToolOptions => {
+                if let Some(workspace) = self.workspace.as_mut() {
+                    workspace.options = !workspace.options;
+                    self.settings.layout.hidden = false;
+                }
+            }
+            Cmd::StatusBar => {
+                if let Some(workspace) = self.workspace.as_mut() {
+                    workspace.status = !workspace.status;
+                }
+            }
             Cmd::HideDock => {
                 let layout = &mut self.settings.layout;
                 layout.dock = !(layout.dock && !layout.hidden);

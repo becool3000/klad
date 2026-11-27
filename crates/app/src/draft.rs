@@ -19,7 +19,18 @@ impl Draft {
             background: Some("#f4efe6".into()),
             ..Blank::default()
         };
-        let bundle = Bundle::blank(folder.path().join("Untitled.klad"), &blank, "editor")?;
+        let mut bundle = Bundle::blank(folder.path().join("Untitled.klad"), &blank, "editor")?;
+        bundle.doc.palette = PRIMARIES
+            .into_iter()
+            .map(|(name, color)| klad_core::doc::Swatch {
+                color: color.into(),
+                name: name.into(),
+                id: String::new(),
+                ramp: String::new(),
+            })
+            .collect();
+        bundle.save()?;
+        bundle.stamp("editor")?;
         Ok(Self {
             folder,
             revision: bundle.doc.rev,

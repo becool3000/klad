@@ -43,6 +43,7 @@ mod timeline;
 mod tweens;
 mod typed;
 mod words;
+mod workspace;
 mod yours;
 
 #[cfg(test)]
@@ -1029,6 +1030,7 @@ pub(crate) struct Editor {
     frames: FrameCache,
     draft: Option<crate::draft::Draft>,
     first_save: Option<drawingfile::FirstSave>,
+    workspace: Option<workspace::Workspace>,
     clipboard: Option<copy::Copied>,
 }
 
@@ -1275,6 +1277,7 @@ impl Editor {
             frames,
             draft: None,
             first_save: None,
+            workspace: None,
         };
         editor.use_defaults();
         let newest = klad_core::history::peek(&editor.scene.bundle, Stack::Undo)
@@ -6532,8 +6535,7 @@ impl Editor {
     }
 
     pub(crate) fn hand_settings(&self, to: &mut Editor) {
-        to.settings = self.settings.clone();
-        to.settings_dirty = true;
+        to.receive_settings(self.saved_settings());
     }
 
     pub(crate) fn reshown(&mut self) {

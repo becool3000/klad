@@ -1,4 +1,4 @@
-_Last updated: 2026-11-21 20:30_
+_Last updated: 2026-11-26 17:14_
 
 # Working with an agent
 
@@ -8,7 +8,7 @@ Let an agent you already use paint into your drawings: an app such as Claude Des
 
 No terminal needed.
 
-1. The first time klad opens, click **Get started** in the welcome: its second screen connects your agent app. Later, choose **File > Connect an agent app…**, or **Help > Welcome to klad** to see the welcome again.
+1. Choose **File > Connect an agent app…**.
 2. Each agent app on your computer has a row: Claude Desktop, Codex, Claude Code, Cursor or VS Code. Click **Connect** on yours. klad adds itself to that app's settings and leaves the rest of them alone.
 3. Quit the app and open it again, as its row says. klad shows up among its tools, and its row in klad turns from amber to green.
 4. Ask in your own words: "Paint a red apple in a new klad drawing and open it in klad." **Copy** next to the example puts it on the clipboard. The app may ask before it uses klad the first time: allow it.
@@ -17,7 +17,9 @@ Agents work in your drawings folder and the folders of drawings you opened latel
 
 ## In a terminal
 
-1. In the document menu at the foot of the tool strip, click **install the klad command**.
+Save an untitled drawing before handing it to an agent.
+
+1. Choose **File > Install the klad command**.
 2. Ask your agent to run `klad skill` and read what it prints. For pixel art, ask it to run `klad skill pixel` too.
 3. Copy the drawing's path from the File menu and tell the agent what you want: "Paint a lantern on its own layer in art.klad, lit from the left."
 

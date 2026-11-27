@@ -2,7 +2,7 @@
 
 Klad Elegant is an experimental desktop workspace for painters who want to open Klad and make a mark immediately. It keeps Klad's editable painting and animation tools available through the full menus. Agents use the same drawing engine through the existing CLI and MCP.
 
-**Status.** The design is accepted and queued. The current build still shows the release-candidate welcome and First Steps. In the baseline walkthrough the intro felt good, and the next action after the first interaction was hard to find.
+**Baseline.** The release candidate started with a welcome and First Steps. In the walkthrough, the intro felt good and the next action after the first interaction was hard to find. Elegant starts on the canvas so the first interaction is painting.
 
 ## First frame
 

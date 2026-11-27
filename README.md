@@ -2,7 +2,7 @@
 
 Klad Elegant is an experimental branch of Klad, a native painting and animation app. The goal is to open a canvas and paint immediately, with the full menus available when you need more. Agents use Klad's CLI or MCP in their own app or terminal and can work with you on a saved drawing.
 
-**Branch status.** The current build uses Klad's release-candidate welcome and First Steps. The accepted design starts on an untitled 1024 × 1024 canvas with a round brush, three primary colours, and a size control. The first Save names the drawing. See [the design](DESIGN.md) and [the active tasks](TASKS.md).
+Launch into an untitled **1024 × 1024** canvas with a round brush, red, yellow, blue, and a size control. Paint immediately. **File > Save** names the drawing, and Klad saves later edits as you draw. Open panels from **Window**, or choose **Full Workspace** for the full editor. See [the design](DESIGN.md) and [the active tasks](TASKS.md).
 
 | Document | Use it for |
 | --- | --- |
@@ -129,7 +129,7 @@ Build from this checkout to try the experimental branch. See [Build and validati
    target/release/klad open      # on Linux: target/linux/release/klad open, on Windows: target/windows/release/klad.exe open
    ```
 
-   The baseline opens on the welcome or start window. Open a drawing, try a sample, or choose **Help > First steps**.
+   Paint on the canvas, or open an existing drawing from **File**. **Help > First steps** is available for a walkthrough.
 3. Put `klad` on your path, for you and for your agent: `target/release/klad install` (on Linux `target/linux/release/klad install`, on Windows `target/windows/release/klad.exe install`; on a Mac it may ask for your password).
 
 What you build is for your own use, or your company's if it had less than 500,000 euros in revenue last year (see [Licence](#licence)).
@@ -145,7 +145,7 @@ What you build is for your own use, or your company's if it had less than 500,00
 
 ### What comes with it
 
-- **Samples.** The baseline start window shows sample drawings. Use `klad samples` to list the bundled samples or copy one out. `just samples` builds drawings from their generators.
+- **Samples.** Find samples in **File > New with Options…**, or use `klad samples` to list the bundled samples and copy one out. `just samples` builds drawings from their generators.
 - **Guides.** `docs/guide/` shows how to paint, select, fill, draw pixel art, animate, rig and export in the editor, one recipe at a time, starting with [Getting started](docs/guide/getting-started.md).
 - **A Mac app.** On a Mac, `just app` makes `klad.app` (Apple silicon and Intel in one, macOS 14 or later) and a disk image in `dist/`. With a Developer ID Application certificate in the keychain it also signs both, has Apple notarise them and staples the tickets, and writes `klad-<version>-macos.zip` of the signed app; it finds the notary's login under the keychain profile `klad-notary` (`xcrun notarytool store-credentials klad-notary`, or set `NOTARY_PROFILE`). Without the certificate, or with `KLAD_SIGN=0`, the app is signed ad hoc and other Macs warn before opening it. `just dist` packs this machine's build as an archive. Each machine builds for itself: a Mac builds the Mac version, Linux the Linux one.
 

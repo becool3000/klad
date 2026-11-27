@@ -1,6 +1,8 @@
-_Last updated: 2026-11-21 20:00_
+_Last updated: 2026-11-26 17:14_
 
 # klad: design
+
+The [Klad Elegant design](../DESIGN.md) describes this branch's launch, workspace, and first-save behavior. The architecture below describes the shared engine and the upstream editor it builds on.
 
 A 2D art application built for agents first and humans second, for professional game assets in any style.
 

@@ -205,6 +205,9 @@ pub enum Cmd {
     Keys,
     HideAll,
     HideDock,
+    FullWorkspace,
+    ToolOptions,
+    StatusBar,
     LayersPane,
     ToolPane,
     BrushPane,
@@ -626,7 +629,7 @@ use Repeat as R;
 use Trigger as T;
 
 impl Cmd {
-    pub const ALL: [Cmd; 275] = [
+    pub const ALL: [Cmd; 278] = [
         Cmd::Brush,
         Cmd::Eraser,
         Cmd::Fill,
@@ -806,6 +809,9 @@ impl Cmd {
         Cmd::Keys,
         Cmd::HideAll,
         Cmd::HideDock,
+        Cmd::FullWorkspace,
+        Cmd::ToolOptions,
+        Cmd::StatusBar,
         Cmd::LayersPane,
         Cmd::ToolPane,
         Cmd::BrushPane,
@@ -2573,6 +2579,33 @@ impl Cmd {
                 R::No,
                 "the panels on the right",
             ),
+            Cmd::FullWorkspace => spec(
+                "window.full-workspace",
+                "full workspace",
+                icon::SIDEBAR,
+                G::Panels,
+                T::None,
+                R::No,
+                "switch between the full workspace and the compact painting workspace",
+            ),
+            Cmd::ToolOptions => spec(
+                "window.tool-options",
+                "tool options",
+                icon::SIDEBAR,
+                G::Panels,
+                T::None,
+                R::No,
+                "show the settings for the current tool",
+            ),
+            Cmd::StatusBar => spec(
+                "window.status-bar",
+                "status bar",
+                icon::SIDEBAR,
+                G::Panels,
+                T::None,
+                R::No,
+                "show drawing status and running job controls",
+            ),
             Cmd::LayersPane => spec(
                 "panel.layers",
                 "layers panel",
@@ -2976,7 +3009,7 @@ impl Cmd {
                 G::File,
                 T::Press(const { &[cmd(Key::S)] }),
                 R::No,
-                "klad saves every change as you make it; this says so, and where the drawing is",
+                "name an untitled drawing and choose where to save it; named drawings save as you go",
             ),
             Cmd::SaveCopy => spec(
                 "file.save-copy",
@@ -2985,7 +3018,7 @@ impl Cmd {
                 G::File,
                 T::Press(const { &[keys(Key::S, true, false, true)] }),
                 R::No,
-                "a copy of the drawing under a new name, next to it; go on in the copy or stay here",
+                "save an untitled drawing, or make a named copy next to a saved drawing",
             ),
             Cmd::RenameDrawing => spec(
                 "file.rename",
@@ -3165,7 +3198,7 @@ impl Cmd {
                 G::File,
                 T::Press(const { &[cmd(Key::W)] }),
                 R::No,
-                "back to the start window; everything is saved as you go",
+                "close this drawing; an edited untitled drawing asks to be saved first",
             ),
             Cmd::Quit => spec(
                 "file.quit",
@@ -3174,7 +3207,7 @@ impl Cmd {
                 G::File,
                 T::Press(const { &[cmd(Key::Q)] }),
                 R::No,
-                "close the window and quit; everything is saved as you go",
+                "quit klad; edited untitled drawings ask to be saved first",
             ),
             Cmd::NewDocument => spec(
                 "file.new",
@@ -3574,6 +3607,9 @@ impl Cmd {
             Cmd::Keys => "Keyboard shortcuts",
             Cmd::HideAll => "Hide panels",
             Cmd::HideDock => "Hide dock",
+            Cmd::FullWorkspace => "Full Workspace",
+            Cmd::ToolOptions => "Tool Options",
+            Cmd::StatusBar => "Status Bar",
             Cmd::LayersPane => "Layers",
             Cmd::ToolPane => "Colour",
             Cmd::BrushPane => "Brush",
@@ -4100,6 +4136,10 @@ pub const MENUS: [Menu; 9] = [
     Menu {
         title: "Window",
         items: &[
+            Run(Cmd::FullWorkspace),
+            Run(Cmd::ToolOptions),
+            Run(Cmd::StatusBar),
+            Line,
             Run(Cmd::HideAll),
             Run(Cmd::HideDock),
             Line,

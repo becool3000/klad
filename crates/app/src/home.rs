@@ -226,7 +226,7 @@ impl Home {
         let mut settings = self
             .editor
             .as_ref()
-            .map_or_else(|| self.settings.clone(), |e| e.settings.clone());
+            .map_or_else(|| self.settings.clone(), |e| e.saved_settings());
         let doc_size = klad_core::bundle::Bundle::open(path).map(|b| (b.doc.canvas.width, b.doc.canvas.height));
         if let (Ok((w, h)), Some(gpu)) = (doc_size, self.gpu.as_ref()) {
             let most = gpu.device.limits().max_texture_dimension_2d;
@@ -257,6 +257,9 @@ impl Home {
         editor.settings_dirty = true;
         if let Some(draft) = draft {
             editor.start_draft(draft);
+        }
+        if self.elegant {
+            editor.start_workspace();
         }
         if let Some(gpu) = &self.gpu {
             gpu.renderer.write().callback_resources.insert(CanvasGpu::new(
@@ -317,7 +320,7 @@ impl Home {
         ctx.send_viewport_cmd(egui::ViewportCommand::Title(start::title(Some(
             &editor.scene.bundle.root,
         ))));
-        self.settings = editor.settings.clone();
+        self.settings = editor.saved_settings();
         self.editor = Some(editor);
     }
 
@@ -331,7 +334,7 @@ impl Home {
     }
 
     fn drawing_tabs(&mut self, ui: &mut egui::Ui) -> Option<(usize, bool)> {
-        if self.parked.is_empty() || self.editor.is_none() {
+        if self.parked.is_empty() || !self.editor.as_deref().is_some_and(Editor::full_workspace) {
             return None;
         }
         let drawings = self.drawings();
@@ -387,7 +390,7 @@ impl Home {
             self.settings = self
                 .editor
                 .as_ref()
-                .map_or_else(|| parked.settings.clone(), |e| e.settings.clone());
+                .map_or_else(|| parked.saved_settings(), |e| e.saved_settings());
             if slot < self.at {
                 self.at -= 1;
             }
@@ -506,7 +509,7 @@ impl Home {
         if !editor.is_draft() {
             crate::finder::refresh(vec![editor.scene.bundle.root.clone()]);
         }
-        self.settings = editor.settings.clone();
+        self.settings = editor.saved_settings();
         if !self.parked.is_empty() {
             let index = self.at.min(self.parked.len() - 1);
             let mut next = self.parked.remove(index);
@@ -864,7 +867,7 @@ impl Home {
             Some(editor) => {
                 editor.settings.welcomed = true;
                 editor.settings_dirty = true;
-                editor.settings.clone()
+                editor.saved_settings()
             }
             None => {
                 self.settings.welcomed = true;
@@ -1180,6 +1183,105 @@ mod tests {
         assert_ne!(opened(&h), first);
         assert!(!first.exists());
         assert!(!h.state().editor.as_ref().unwrap().edited_draft());
+    }
+
+    #[test]
+    fn elegant_quit_checks_parked_drafts_and_cancelling_save_keeps_them_open() {
+        let dir = folder("elegant-quit");
+        let mut h = elegant_home(&dir);
+        let edited = opened(&h);
+        paint_draft(&mut h);
+        let ctx = h.ctx.clone();
+        h.state_mut().start_drawing(&ctx);
+        h.run_steps(2);
+        assert_ne!(opened(&h), edited);
+
+        h.state_mut().request_leave(&ctx, Leave::Quit);
+        h.run_steps(2);
+        assert_eq!(opened(&h), edited);
+        h.get_by_label("Save").click();
+        h.run_steps(3);
+        assert!(h.state().editor.as_deref().unwrap().asking_first_save());
+        h.get_by_label("Cancel").click();
+        h.run_steps(3);
+        assert!(h.state().leaving.is_none());
+        assert!(!h.state().quit_confirmed);
+        assert!(edited.exists());
+        assert_eq!(h.state().drawings().len(), 2);
+    }
+
+    #[test]
+    fn elegant_paints_immediately_and_changes_colour_from_the_compact_workspace() {
+        use klad_core::stroke::Mark;
+
+        let dir = folder("elegant-paint");
+        let mut h = elegant_home(&dir);
+        assert!(h.query_by_label("File").is_some());
+        assert!(h.query_all_by_label("brush size").next().is_some());
+        for (name, _) in crate::draft::PRIMARIES {
+            assert!(h.query_by_label(name).is_some());
+        }
+
+        let paint = |h: &mut Harness<'static, Home>, y| {
+            let from = egui::pos2(510.0, y);
+            let to = egui::pos2(565.0, y + 30.0);
+            h.hover_at(from);
+            h.drag_at(from);
+            h.run_steps(2);
+            h.hover_at(to);
+            h.run_steps(2);
+            h.drop_at(to);
+            h.run_steps(6);
+        };
+        paint(&mut h, 380.0);
+        h.get_by_label("Blue").click();
+        h.run_steps(2);
+        paint(&mut h, 460.0);
+        let editor = h.state().editor.as_deref().unwrap();
+        let scene = &editor.scene;
+        let layer = scene.active_id().unwrap();
+        let cel = scene.active_cel().unwrap();
+        let marks = Bundle::open(opened(&h)).unwrap().read_marks(&layer, &cel).unwrap();
+        let [Mark::Stroke(red), Mark::Stroke(blue)] = marks.as_slice() else {
+            panic!("expected two brush strokes, got {}", marks.len());
+        };
+        assert_eq!(red.size, 12.0);
+        assert_eq!(crate::color::hex(red.color()), crate::draft::PRIMARIES[0].1);
+        assert_eq!(crate::color::hex(blue.color()), crate::draft::PRIMARIES[2].1);
+    }
+
+    #[test]
+    fn elegant_reveals_panels_individually_and_starts_saved_drawings_compact() {
+        use crate::layout::Pane;
+
+        let dir = folder("elegant-workspace");
+        let mut h = elegant_home(&dir);
+        let ctx = h.ctx.clone();
+        let existing = dir.join("existing.klad");
+        Bundle::blank(&existing, &Blank { frames: 8, ..small() }, "cli").unwrap();
+        h.state_mut().open(&ctx, &existing).unwrap();
+        h.run_steps(3);
+        let editor = |h: &Harness<'static, Home>| {
+            let e = h.state().editor.as_deref().unwrap();
+            (
+                e.full_workspace(),
+                e.settings.layout.shows(Pane::Layers),
+                e.settings.layout.shows_timeline(),
+            )
+        };
+        let choose = |h: &mut Harness<'static, Home>, cmd| {
+            h.state_mut().editor.as_deref_mut().unwrap().run_later(cmd);
+            h.run_steps(3);
+        };
+        assert_eq!(editor(&h), (false, false, false));
+        choose(&mut h, Cmd::LayersPane);
+        assert_eq!(editor(&h), (false, true, false));
+        choose(&mut h, Cmd::Timeline);
+        assert_eq!(editor(&h), (false, true, true));
+        choose(&mut h, Cmd::FullWorkspace);
+        assert!(editor(&h).0);
+        choose(&mut h, Cmd::FullWorkspace);
+        assert_eq!(editor(&h), (false, true, true));
     }
 
     #[test]

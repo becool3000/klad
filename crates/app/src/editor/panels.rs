@@ -135,15 +135,20 @@ impl Editor {
         let window = ctx.content_rect().size();
         self.settings.layout.clamp(window);
         let pressing = ui.input(|i| i.pointer.any_down());
-        if !crate::menus::native() && !self.settings.layout.hidden {
+        if !crate::menus::native() && (self.workspace.is_some() || !self.settings.layout.hidden) {
             egui::Panel::top("menus")
                 .resizable(false)
                 .show(ui, |ui| egui::MenuBar::new().ui(ui, |ui| self.menu_bar(ui)));
         }
-        egui::Panel::bottom("status")
-            .exact_size(layout::STATUS)
-            .resizable(false)
-            .show(ui, |ui| self.status_line(ui));
+        if self.full_workspace()
+            || self.workspace.as_ref().is_some_and(|workspace| workspace.status)
+            || !self.jobs.is_empty()
+        {
+            egui::Panel::bottom("status")
+                .exact_size(layout::STATUS)
+                .resizable(false)
+                .show(ui, |ui| self.status_line(ui));
+        }
         self.fold_for_stills();
         self.timeline_shown = 0.0;
         if self.settings.layout.shows_timeline() {
@@ -197,7 +202,14 @@ impl Editor {
                 self.settings_dirty = true;
             }
         }
-        if !self.settings.layout.hidden {
+        if !self.full_workspace() {
+            egui::Panel::top("compact options")
+                .resizable(false)
+                .show(ui, |ui| self.compact_options(ui));
+        }
+        if !self.settings.layout.hidden
+            && (self.full_workspace() || self.workspace.as_ref().is_some_and(|workspace| workspace.options))
+        {
             egui::Panel::top("options")
                 .resizable(false)
                 .show(ui, |ui| self.check(|e| e.tool_options(ui)));
@@ -240,7 +252,7 @@ impl Editor {
             return;
         }
         if let Some(path) = &self.settings_path
-            && let Err(e) = self.settings.save(path)
+            && let Err(e) = self.saved_settings().save(path)
         {
             self.error(format!(
                 "your settings could not be saved ({e:#}); they apply until klad closes"
