@@ -2,6 +2,8 @@
 
 **Status.** The instant canvas, first-save flow, and compact workspace are implemented and pushed on `codex/klad-elegant`. Windows mouse, CLI, and focused automated checks passed. The broader Windows suite and physical tablet checks have follow-up.
 
+**Humanoid experiment.** `codex/klad-humanoid-2d` is a small, private workflow experiment for one MicroMacro character and one Unity animation curve. Builds and tests are intentionally skipped. Artwork stays local under ignored `scratch/humanoid/`.
+
 ## Baseline and setup
 
 - [x] Create the experimental branch from the release candidate and open its welcome flow in a fresh profile.
@@ -11,6 +13,11 @@
 - [x] Create the personal GitHub fork and set its Elegant branch as the tracking remote.
 
 ## Next work
+
+- [x] Import Bee's layered PSD as an editable Klad drawing. Keep the source artwork and imported drawing local.
+- [x] Pull the Unity Walk forearm rotation curve onto the forearm, coat, and hand image nodes with a shared pivot. This is a rough curve transfer; the pivot and parent motion still need a hands-on review.
+- [ ] Open Bee directly into a compact animation workspace and adjust one forearm key on the canvas.
+- [ ] Hands-on review: verify the pose and pivot against Unity, and decide the next small edit.
 
 - [x] **Instant canvas.** Launch the editor with a temporary untitled 1024 × 1024 drawing, fitted warm paper, one active paint layer, and the round 12 px ink brush ready. Route **File > New** and pathless `klad open` through the same startup. Keep custom new drawings and explicit file open available.
 - [x] **Minimal workspace.** Render the three primary swatches and brush size control. Start new and existing drawings with the full menus and minimal chrome. Add menu routes to the full workspace, individual panels, jobs, and document switching. Respect palettes in existing drawings.
