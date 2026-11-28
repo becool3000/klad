@@ -1,12 +1,12 @@
-# Klad Elegant
+# Klad Humanoid 2D
 
-Klad Elegant is an experimental branch of Klad, a native painting and animation app. The goal is to open a canvas and paint immediately, with the full menus available when you need more. Agents use Klad's CLI or MCP in their own app or terminal and can work with you on a saved drawing.
+Klad Humanoid 2D is an experimental branch of Klad, a native painting and animation app. It explores a fast, focused workflow for hand drawn humanoid animation while keeping Klad's full menus, CLI, and MCP available.
 
-Launch into an untitled **1024 × 1024** canvas with a round brush, red, yellow, blue, and a size control. Paint immediately. **File > Save** names the drawing, and Klad saves later edits as you draw. Open panels from **Window**, or choose **Full Workspace** for the full editor. See [the design](DESIGN.md) and [the active tasks](TASKS.md).
+The first experiment imports Bee's layered PSD and one Unity Walk forearm curve directly from MicroMacro. The local drawing lives in ignored `scratch/humanoid/Bee.klad`. Set `KLAD_HUMANOID_DRAWING` to another Klad animation to open it on launch. See [the design](DESIGN.md) and [the active tasks](TASKS.md).
 
 | Document | Use it for |
 | --- | --- |
-| [DESIGN.md](DESIGN.md) | The intended Elegant experience. |
+| [DESIGN.md](DESIGN.md) | The intended Humanoid 2D experience. |
 | [DECISIONS.md](DECISIONS.md) | Settled choices and their rationale. |
 | [TASKS.md](TASKS.md) and [ROADMAP.md](ROADMAP.md) | Current work, verification, and possible next milestones. |
 | [CONVENTIONS.md](CONVENTIONS.md) and [TESTING.md](TESTING.md) | Code organization, checks, and hands-on tests. |

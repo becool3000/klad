@@ -5,6 +5,7 @@
 ### Klad Humanoid 2D
 
 - Added a local, reproducible first pass for importing Bee's Unity Walk forearm rotation onto its layered artwork. The source animation and artwork are read directly from MicroMacro; imported art stays out of Git.
+- Prefer the local Bee animation on pathless launch when available, with an environment variable for another drawing. Keep the timeline open for animations in the compact workspace.
 
 ### Klad Elegant
 

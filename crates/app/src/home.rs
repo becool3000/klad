@@ -164,6 +164,8 @@ impl Home {
     }
 
     pub(crate) fn begin(&mut self, ctx: &egui::Context, path: Option<&Path>) {
+        let humanoid = path.is_none().then(humanoid_drawing).flatten();
+        let path = path.or(humanoid.as_deref());
         let Some(path) = path else {
             if self.elegant {
                 self.start_drawing(ctx);
@@ -934,6 +936,13 @@ impl Home {
             }
         });
     }
+}
+
+fn humanoid_drawing() -> Option<PathBuf> {
+    std::env::var_os("KLAD_HUMANOID_DRAWING")
+        .map(PathBuf::from)
+        .or_else(|| Some(PathBuf::from("scratch/humanoid/Bee.klad")))
+        .filter(|path| path.is_file())
 }
 
 fn dropped(ctx: &egui::Context) -> Option<PathBuf> {

@@ -1,6 +1,6 @@
 # Decision log
 
-These decisions apply to the Klad Elegant experiment on `codex/klad-elegant`. **Accepted** records an agreed direction. Implementation and verification live in [TASKS.md](TASKS.md).
+The E decisions record the Klad Elegant experiment on `codex/klad-elegant`. The H decisions apply to the Humanoid 2D experiment on `codex/klad-humanoid-2d`. **Accepted** records an agreed direction. Implementation and verification live in [TASKS.md](TASKS.md).
 
 | ID | Status | Decision | Rationale |
 | --- | --- | --- | --- |
@@ -11,5 +11,9 @@ These decisions apply to the Klad Elegant experiment on `codex/klad-elegant`. **
 | E05 | Accepted | Ask Save, Discard, or Cancel when closing an edited untitled drawing. Close a pristine draft directly. | Protect work when an artist tries to leave and keep an empty session easy to dismiss. |
 | E06 | Accepted | Keep CLI and MCP capabilities available in external tools. Share named drawings through the existing bundle and live sync. | Human painting and agent work each retain their own interface and can meet on the same drawing. |
 | E07 | Accepted | Carry over the design, decision, task, convention, and validation workflow. Use Klad's own implementation, tests, and contribution rules. | Keep product intent, implementation status, and proof easy to find as the experiment changes. |
+| H01 | Accepted | Keep the Humanoid branch focused on hand drawn humanoid animation and move one small slice at a time. | Keep the experiment easy to steer and review. |
+| H02 | Accepted | Read MicroMacro artwork and Unity animation sources directly, and keep imported personal art local. Never write generated results into the Unity project. | Experiment against the actual rig workflow without creating copies or changing source assets. |
+| H03 | Accepted | Open a local `scratch/humanoid/Bee.klad` on launch when present, or use `KLAD_HUMANOID_DRAWING` for another animation. Keep the instant canvas as fallback. | Let the focused experiment start with a working character while preserving the existing empty startup when no local character is available. |
+| H04 | Accepted | Show the timeline in the compact workspace for multi-frame drawings. | Keep the first animation action visible without adding another workflow. |
 
 Add a row when a consequential choice settles. When a decision changes, mark the old row **Superseded** and link the replacement by ID.

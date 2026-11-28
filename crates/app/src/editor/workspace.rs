@@ -17,7 +17,7 @@ impl Editor {
         let mut compact = self.settings.layout.clone();
         compact.strip = false;
         compact.dock = false;
-        compact.timeline = false;
+        compact.timeline = self.scene.bundle.doc.timeline.frames > 1;
         compact.numbers = false;
         compact.hidden = false;
         compact.panes.iter_mut().for_each(|pane| pane.open = false);

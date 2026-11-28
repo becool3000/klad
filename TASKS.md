@@ -16,7 +16,8 @@
 
 - [x] Import Bee's layered PSD as an editable Klad drawing. Keep the source artwork and imported drawing local.
 - [x] Pull the Unity Walk forearm rotation curve onto the forearm, coat, and hand image nodes with a shared pivot. This is a rough curve transfer; the pivot and parent motion still need a hands-on review.
-- [ ] Open Bee directly into a compact animation workspace and adjust one forearm key on the canvas.
+- [x] Open Bee directly when the local file is available, and show the timeline for animated documents.
+- [ ] Adjust one forearm key on the canvas and compare the result with Unity.
 - [ ] Hands-on review: verify the pose and pivot against Unity, and decide the next small edit.
 
 - [x] **Instant canvas.** Launch the editor with a temporary untitled 1024 × 1024 drawing, fitted warm paper, one active paint layer, and the round 12 px ink brush ready. Route **File > New** and pathless `klad open` through the same startup. Keep custom new drawings and explicit file open available.
@@ -35,3 +36,6 @@ Add a short result with the build or commit, the scenario or command, and what h
 - Compact workspace slice. All six focused Elegant tests passed on Windows. The tests cover painting immediately in the editor, changing to blue, revealing panels, starting an existing animation in the compact layout, and cancelling Save As during Quit with a draft parked.
 - Native Windows smoke at `f542c11`. A fresh profile opened directly on fitted paper with the palette and 12 px brush. Mouse strokes in two colours were visible. The CLI created, painted, and rendered a drawing, its generated reference matched the checked-in copy, and the MCP server initialized and listed its seven tools. Both laptop layout checks passed.
 - The full Windows editor suite reported 355 passing, 10 failing, and 37 ignored. One failure exposed an untitled-folder cleanup race. Live watching now starts on first Save, and the focused tests verify cleanup and external changes after saving. All six passed in the retest and in three repeat runs. Nine other full-suite failures remain open, including Windows path assertions, a subprocess fixture, and editor journeys.
+- Humanoid artwork slice `1d35ada`. Imported MicroMacro's `Bee-RIG.psd` with the existing Klad CLI. The output is local and ignored.
+- Humanoid Walk slice `b6d5e3a`. Read Bee's Unity Walk forearm Euler keys and applied five rotation keys to three image nodes with one pivot. No build or tests run. Pose, pivot, and hierarchy need hands-on review.
+- Humanoid launch slice. Pending commit. Pathless startup prefers the local Bee drawing or `KLAD_HUMANOID_DRAWING`; animated documents show the timeline in the compact workspace. No build or tests run; visual launch and an on-canvas key edit remain to be checked.
